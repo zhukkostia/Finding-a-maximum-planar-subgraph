@@ -73,11 +73,30 @@ def define_lowpoints(height, graph):
 
     return lowp1, lowp2
 
+def calculate_nesting_depth(height, lowp1, lowp2):
+    """Function calculate nesting deapth"""
+    nesting_depth = {}
+    for e in lowp1:
+        v, _ = e
+        nesting_depth[e] = 2 * lowp1[e]
+        if height[v] > lowp2[e]:
+            nesting_depth[e] += 1
+
+    return nesting_depth
+
+def sort_edges(graph, nesting_depth):
+    """Sort edges using nesting_depth"""
+    for v in graph:
+        graph[v].sort(key = lambda u: nesting_depth[(v, u)])
+
+    return graph
+
 
 if __name__ == "__main__":
     for name, graph in tests.TEST_GRAPHS:
-        directed_graph = create_directed_graph(graph)
         print(name)
-        print("Вхідний граф:", graph)
-        print("Орієнтований граф:", directed_graph)
+        directed_graph, height = create_directed_graph(graph)
+        lowpoints1, lowpoints2 = define_lowpoints(height, directed_graph)
+        nesting_depth = calculate_nesting_depth(height, lowpoints1, lowpoints2)
+        print(nesting_depth)
         print("-" * 60)
