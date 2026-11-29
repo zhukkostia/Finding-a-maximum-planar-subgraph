@@ -3,6 +3,8 @@
 import tests
 
 
+# Phase one - Preparing data for calculating and testing planarity
+
 def add_edge(g, v, u):
     """Add edge to the graph"""
     g[v].append(u)
@@ -16,7 +18,7 @@ def create_directed_graph(graph):
     directed_graph = {}
     height = {}
 
-    def dfs_directing(v, parent=-1, h=0):
+    def dfs_directing(v, parent=None, h=0):
         directed_graph[v] = []
         parents[v] = parent
         visited.add(v)
@@ -91,12 +93,77 @@ def sort_edges(graph, nesting_depth):
 
     return graph
 
+# Phase 2 - Intervals and conflicting pairs
 
-if __name__ == "__main__":
-    for name, graph in tests.TEST_GRAPHS:
-        print(name)
-        directed_graph, height = create_directed_graph(graph)
-        lowpoints1, lowpoints2 = define_lowpoints(height, directed_graph)
-        nesting_depth = calculate_nesting_depth(height, lowpoints1, lowpoints2)
-        print(nesting_depth)
-        print("-" * 60)
+def empty_interval(i):
+    "Find out wheater interval is empty or not"
+    return i[0] is None and i[1] is None
+
+def conflict(i, lowp, v):
+    "Find out wheater edges are conflicting"
+    return not empty_interval(i) and lowp[i[1]] > lowp[v]
+
+def get_lowest_point(conflicting_pair, lowp):
+    "Find the lowest reachable vertix throught all edges in conflicting pair"
+
+    if not empty_interval(conflicting_pair[0]):
+        return lowp[conflicting_pair[1][0]]
+    if not empty_interval(conflicting_pair[1]):
+        return lowp[conflicting_pair[0][0]]
+    return min(lowp[conflicting_pair[0][0]], lowp[conflicting_pair[1][0]])
+
+# Phase 3 - Testing
+
+def testing(graph, height, lowp):
+    """Test graph on planarity"""
+
+    s = []
+    stack_bottom = {}
+    lowp_e = {}
+
+    def top():
+        """Get last item in the list or None if list is empty"""
+        if not s:
+            return None
+        return s[-1]
+
+    def dfs_testing(v, p):
+        """Search conflict pair in graph"""
+        if p is None:
+            e = None
+        else:
+            e = (p, v)
+        for i, u in enumerate(graph[v]):
+            cur_e = (v, u)
+            stack_bottom[cur_e] = top()
+            if height[u] > height[v]:
+                if not dfs_testing(u, v):
+                    return False
+            else:
+                lowp_e[cur_e] = cur_e
+                s.append([[None, None], [cur_e, cur_e]])
+
+            if lowp[cur_e] < height[v]:
+                if i == 0:
+                    lowp_e[e] = lowp_e[cur_e]
+                else:
+                    if not add_constraints(cur_e, e):
+                        return False
+
+
+
+
+    def add_constraints(cur_e, e):
+        pass
+
+
+
+
+# if __name__ == "__main__":
+#     for name, graph in tests.TEST_GRAPHS:
+#         print(name)
+#         directed_graph, height = create_directed_graph(graph)
+#         lowpoints1, lowpoints2 = define_lowpoints(height, directed_graph)
+#         nesting_depth = calculate_nesting_depth(height, lowpoints1, lowpoints2)
+#         print(nesting_depth)
+#         print("-" * 60)
