@@ -115,6 +115,71 @@ def read_directed_graph(path):
         if u != v and v not in graph[u]:
             graph[u].append(v)
     return graph
+###
+def _check_graph(graph):
+    """Перевіряє, що graph має вигляд {str: [str, ...]}."""
+    if not isinstance(graph, dict):
+        raise TypeError("Граф має бути словником.")
+    for u, neighbours in graph.items():
+        if not isinstance(u, str) or not isinstance(neighbours, list):
+            raise TypeError("Граф має вигляд {str: [str, ...]}.")
+        for v in neighbours:
+            if not isinstance(v, str):
+                raise TypeError("Сусіди мають бути рядками.")
+
+
+def _write_edges(path, edges):
+    """Записує список ребер [(u, v), ...] у csv-файл."""
+    if not isinstance(path, str):
+        raise TypeError("Шлях до файлу має бути рядком.")
+    if not path.lower().endswith(".csv"):
+        raise ValueError(f"'{path}': потрібен файл .csv.")
+    try:
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerows(edges)
+    except OSError as e:
+        raise ValueError(f"'{path}': не вдалося записати ({e}).") from None
+
+
+def write_undirected_graph(graph, path):
+    """
+    Записує неорієнтований граф: кожне ребро один раз.
+
+    >>> p = _tmp("")
+    >>> write_undirected_graph({'a': ['b', 'c'], 'b': ['a'], 'c': ['a']}, p)
+    >>> read_undirected_graph(p)
+    {'a': ['b', 'c'], 'b': ['a'], 'c': ['a']}
+    >>> write_undirected_graph([], p)
+    Traceback (most recent call last):
+        ...
+    TypeError: Граф має бути словником.
+    """
+    _check_graph(graph)
+    edges = []
+    written = []
+    for u in graph:
+        for v in graph[u]:
+            if (v, u) not in written:
+                edges.append((u, v))
+                written.append((u, v))
+    _write_edges(path, edges)
+
+
+def write_directed_graph(graph, path):
+    """
+    Записує орієнтований граф: усі ребра u -> v.
+
+    >>> p = _tmp("")
+    >>> write_directed_graph({'a': ['b'], 'b': ['a'], 'c': []}, p)
+    >>> read_directed_graph(p)
+    {'a': ['b'], 'b': ['a']}
+    """
+    _check_graph(graph)
+    edges = []
+    for u in graph:
+        for v in graph[u]:
+            edges.append((u, v))
+    _write_edges(path, edges)
 
 
 if __name__ == "__main__":
@@ -122,10 +187,12 @@ if __name__ == "__main__":
     doctest.testmod()
 
     try:
+        graph_1=read_undirected_graph("test.csv")
         print(read_undirected_graph("test.csv"))
         # {'a': ['b', 'c'], 'b': ['a', 'c'], 'c': ['b', 'a', 'd'], 'd': ['c']}
 
         print(read_directed_graph("test.csv"))
         # {'a': ['b'], 'b': ['c'], 'c': ['a', 'd'], 'd': []}
+        write_undirected_graph(graph_1, "graph.csv")
     except (ValueError, TypeError) as e:
         print("Помилка:", e)
