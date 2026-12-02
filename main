@@ -1,6 +1,9 @@
 """Головна функція для спільного файлу PLANAR."""
 import argparse
 
+# Решта функцій визначені вище у спільному файлі.
+
+
 def main():
     """Керує введенням, меню та викликом функцій проєкту."""
     parser = argparse.ArgumentParser(add_help=False)
@@ -70,6 +73,9 @@ def main():
                         error("Не вдалося отримати планарний підграф.")
                         continue
 
+                planar_graph = {vertex: sorted(neighbors)
+                                for vertex, neighbors in planar_graph.items()}
+
                 if command == "2":
                     show_graphs(graph, planar_graph)
                 else:
@@ -92,3 +98,4 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, EOFError):
         print()
         show_message("  Роботу завершено.")
+
