@@ -3,11 +3,7 @@
 from collections.abc import Callable
 from itertools import combinations  # pylint: disable=unused-import
 import random
-import networkx  # pylint: disable=import-outside-toplevel
 
-Graph = dict[str, list[str]]
-Adjacency = dict[str, set[str]]
-Edge = tuple[str, str]
 
 """Planar test algorithm"""
 
@@ -288,7 +284,7 @@ def is_planar(graph):
 # 1. Підготовка даних
 # ---------------------------------------------------------------------------
 
-def prepare_graph(graph: Graph) -> tuple[Adjacency, list[Edge]]:
+def prepare_graph(graph):
 
 
     """Готує граф до перебору: множини сусідів і список усіх ребер."""
@@ -309,7 +305,7 @@ def prepare_graph(graph: Graph) -> tuple[Adjacency, list[Edge]]:
     return new_dick, result
 
 
-def min_edges_to_remove(vertices: int, edges: int) -> int:
+def min_edges_to_remove(vertices, edges):
     """Повертає, те скільки мінімум ребер треба видалити"""
     if vertices < 3:
         return 0
@@ -318,31 +314,21 @@ def min_edges_to_remove(vertices: int, edges: int) -> int:
         return edges - maks
     return 0
 
-
 # ---------------------------------------------------------------------------
-# 2. Тимчасова перевірка на планарність (бібліотека networkx)
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# 3. Головна функція
+# 2. Головна функція
 # ---------------------------------------------------------------------------
 
 MAX_EDGES_DEFAULT = 30
 
 
-def max_planar_subgraph(graph: Graph,
-                        planarity_test: Callable[[Adjacency], bool] = is_planar,
-                        max_edges: int = MAX_EDGES_DEFAULT) -> Graph:
+def max_planar_subgraph(graph, max_edges = MAX_EDGES_DEFAULT):
 
     
     """Повертає планарний підграф з найбільшою можливою кількістю ребер."""
 
     adjacency, edges = prepare_graph(graph)
 
-    def greedy_planar_subgraph(adjacency,
-                               edges: list,
-                               planarity_test = is_planar):
+    def greedy_planar_subgraph(adjacency, edges):
 
         max_result = None
         max_len = 0
@@ -358,7 +344,7 @@ def max_planar_subgraph(graph: Graph,
                 one, two = i
                 new_new_graph[one].add(two)
                 new_new_graph[two].add(one)
-                if not planarity_test(new_new_graph):
+                if not is_planar(new_new_graph):
                     new_new_graph[one].discard(two)
                     new_new_graph[two].discard(one)
                 continue
@@ -385,7 +371,7 @@ def max_planar_subgraph(graph: Graph,
             for first, second in delit:
                 new_graph[first].remove(second)
                 new_graph[second].remove(first)
-            if planarity_test(new_graph):
+            if is_planar(new_graph):
                 result = {}
                 for s, d in new_graph.items():
                     result[s] = sorted(d)
@@ -393,28 +379,3 @@ def max_planar_subgraph(graph: Graph,
             for first, second in delit:
                 new_graph[first].append(second)
                 new_graph[second].append(first)
-
-
-PETERSEN = {
-    "o0": ["o1", "o4", "i0"], "o1": ["o0", "o2", "i1"], "o2": ["o1", "o3", "i2"],
-    "o3": ["o2", "o4", "i3"], "o4": ["o3", "o0", "i4"],
-    "i0": ["i2", "i3", "o0"], "i1": ["i3", "i4", "o1"], "i2": ["i4", "i0", "o2"],
-    "i3": ["i0", "i1", "o3"], "i4": ["i1", "i2", "o4"],
-}
-
-K9 = {
-    "A": ["B", "C", "D", "E", "F", "G", "H", "I"],
-    "B": ["A", "C", "D", "E", "F", "G", "H", "I"],
-    "C": ["A", "B", "D", "E", "F", "G", "H", "I"],
-    "D": ["A", "B", "C", "E", "F", "G", "H", "I"],
-    "E": ["A", "B", "C", "D", "F", "G", "H", "I"],
-    "F": ["A", "B", "C", "D", "E", "G", "H", "I"],
-    "G": ["A", "B", "C", "D", "E", "F", "H", "I"],
-    "H": ["A", "B", "C", "D", "E", "F", "G", "I"],
-    "I": ["A", "B", "C", "D", "E", "F", "G", "H"],
-}
-_, K9_edges = prepare_graph(K9)
-print(len(K9_edges))
-res = max_planar_subgraph(K9)
-_, new_res = prepare_graph(res)
-print(len(new_res))
