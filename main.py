@@ -1,5 +1,9 @@
 """Головна функція для спільного файлу PLANAR."""
 import argparse
+from interface import *
+from planar_algo import *
+from UI_tkinter_circle import *
+from reading import *
 
 # Решта функцій визначені вище у спільному файлі.
 
@@ -98,4 +102,3 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, EOFError):
         print()
         show_message("  Роботу завершено.")
-

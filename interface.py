@@ -1,6 +1,7 @@
 """Оформлення терміналу, введення та повідомлення PLANAR."""
 import os
 import sys
+from reading import *
 
 
 MILK = "38;2;252;245;235"
