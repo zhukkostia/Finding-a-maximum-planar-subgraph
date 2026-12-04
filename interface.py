@@ -1,13 +1,23 @@
 """Оформлення терміналу, введення та повідомлення PLANAR."""
 import os
 import sys
-from reading import *
 
 
 MILK = "38;2;252;245;235"
 BROWN = "38;2;188;145;120"
 GRAY = "38;2;210;200;188"
-ERROR = "38;2;207;157;137"
+ERROR = "1;91"
+
+
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+TESTS_DIR = os.path.join(PROJECT_DIR, "tests")
+RESULTS_DIR = os.path.join(PROJECT_DIR, "results")
+
+
+def create_folders():
+    """Створює папки для вхідних файлів та результатів."""
+    os.makedirs(TESTS_DIR, exist_ok=True)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
 
 
 def color(text, code):
@@ -35,10 +45,11 @@ def banner():
 
 def show_help():
     """Пояснює, як ввести шлях до файлу."""
-    print("  Вкажіть шлях до CSV-файлу з ребрами графа.\n")
-    print("  Повний шлях:       /Users/user/graphs/graph.csv")
-    print("  Відносний шлях:    graphs/graph.csv")
-    print("  У поточній папці:  graph.csv\n")
+    print("  Вкажіть назву CSV-файлу з папки tests або шлях до нього.\n")
+    print("  Назва файлу:      graph.csv")
+    print("  Відносний шлях:   tests/graph.csv")
+    print("  Повний шлях також можна ввести.")
+    print("  Результати зберігаються в папці results.\n")
 
 
 def show_menu(path=None):
@@ -53,7 +64,7 @@ def show_menu(path=None):
     print(color("  2.", BROWN) + " Переглянути планарний підграф")
     print(color("     Порівняти початковий та отриманий графи.\n", GRAY))
     print(color("  3.", BROWN) + " Зберегти планарний підграф")
-    print(color("     Записати результат в інший CSV-файл.\n", GRAY))
+    print(color("     Записати результат у папку results.\n", GRAY))
     if path is None:
         print(color("  4.", BROWN) + " Завантажити граф\n")
     else:
@@ -71,7 +82,7 @@ def show_message(text, code=None):
 
 def error(message):
     """Виводить зрозуміле повідомлення про помилку."""
-    show_message(f"  Помилка: {message}", ERROR)
+    show_message(f"\n  ПОМИЛКА: {message}\n", ERROR)
 
 
 def ask(message):
@@ -85,15 +96,23 @@ def ask(message):
     return answer
 
 
-def normalize_path(path):
-    """Прибирає зовнішні лапки та розкриває відносний шлях."""
+def normalize_path(path, folder=TESTS_DIR):
+    """Прибирає лапки та визначає повний шлях до файлу."""
     if len(path) >= 2 and path[0] == path[-1] and path[0] in ('"', "'"):
         path = path[1:-1]
 
     if not path.strip():
         raise ValueError("Шлях не може бути порожнім.")
 
-    return os.path.abspath(os.path.expanduser(path))
+    path = os.path.expanduser(path)
+
+    if not os.path.isabs(path):
+        if not os.path.dirname(path):
+            path = os.path.join(folder, path)
+        else:
+            path = os.path.join(PROJECT_DIR, path)
+
+    return os.path.abspath(path)
 
 
 def request_graph(path=None):
@@ -126,24 +145,24 @@ def request_graph(path=None):
 
 def request_output_path(source_path):
     """Запитує шлях для запису та підтвердження перезапису."""
-    print("\n  Введіть шлях до вихідного CSV-файлу.")
+    print("\n  Введіть назву CSV-файлу для збереження в папці results.")
     print("  Наприклад: result.csv. Для повернення введіть «назад».")
 
     while True:
-        path = ask("  Шлях для збереження >>> ")
+        path = ask("  Назва файлу >>> ")
         if path.lower() == "назад":
             return None
 
         try:
-            path = normalize_path(path)
+            path = normalize_path(path, RESULTS_DIR)
 
             if os.path.isdir(path):
                 raise ValueError("Ви вказали папку замість файлу.")
             if not path.lower().endswith(".csv"):
                 raise ValueError("Потрібен файл із розширенням .csv.")
-            if not os.path.isdir(os.path.dirname(path)):
-                raise ValueError("Папка для збереження не існує.")
-            if path == source_path:
+            if os.path.dirname(os.path.realpath(path)) != os.path.realpath(RESULTS_DIR):
+                raise ValueError("Зберігати файл можна лише в папці results.")
+            if os.path.realpath(path) == os.path.realpath(source_path):
                 raise ValueError("Вкажіть інший файл, щоб не змінити початковий граф.")
 
             if os.path.exists(path):
