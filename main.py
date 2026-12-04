@@ -22,6 +22,12 @@ def main():
         show_menu()
         return
 
+    try:
+        create_folders()
+    except OSError as exc:
+        error(f"Не вдалося створити папки: {exc}")
+        return
+
     if extra:
         error("Передайте лише один шлях до файлу.")
         args.path = None
