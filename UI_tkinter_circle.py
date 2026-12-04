@@ -2,10 +2,12 @@ import math
 import tkinter as tk
 
 def clean_graph(graph):
-    """Робить зі списку сусідів звичайний неорієнтований граф:
+    """
+    Робить зі списку сусідів звичайний неорієнтований граф:
     - ребро записується в обидва боки, навіть якщо в списку воно є лише в одного;
     - петлі (вершина сама з собою) і повтори прибираються;
-    - вершина, яка є лише серед сусідів, теж стає вершиною графа."""
+    - вершина, яка є лише серед сусідів, теж стає вершиною графа.
+    """
     # Спочатку всі вершини у своєму порядку, щоб розташування по колу не змінювалось
     clean = {}
     for vertex in graph:
@@ -38,10 +40,86 @@ def circle_layout(graph):
         positions[name] = (0.5 + 0.42 * math.cos(angle), 0.5 + 0.42 * math.sin(angle))
     return positions
 
+def tutte_layout(graph, outer):
+    """
+    Метод Татта для заданого зовнішнього трикутника outer: його вершини стоять по колу, а решта
+    багато разів переставляємо в середнє положення їхніх сусідів.
+    """
+    names = list(graph.keys())
+
+    # Зовнішні вершини - по колу, решта - на маленькому колі в центрі
+    positions = {}
+    for i, name in enumerate(names):
+        angle = 2 * math.pi * i / len(names)
+        positions[name] = (0.5 + 0.05 * math.cos(angle), 0.5 + 0.05 * math.sin(angle))
+    for i, name in enumerate(outer):
+        angle = 2 * math.pi * i / 3 - math.pi / 2
+        positions[name] = (0.5 + 0.42 * math.cos(angle), 0.5 + 0.42 * math.sin(angle))
+
+    # Кожну внутрішню вершину (що має сусідів) ставимо в середнє її сусідів.
+    # Якщо вершини вже майже не рухаються, далі рахувати не потрібно.
+    for _ in range(1000):
+        moved = 0
+        for name in names:
+            if name not in outer and len(graph[name]) > 0:
+                x = sum(positions[u][0] for u in graph[name]) / len(graph[name])
+                y = sum(positions[u][1] for u in graph[name]) / len(graph[name])
+                moved = max(moved, abs(x - positions[name][0]) + abs(y - positions[name][1]))
+                positions[name] = (x, y)
+        if moved < 1e-9:
+            break
+    return positions
+
+def planar_layout(graph):
+    """
+    Рахує координати вершин (частки 0..1) так, щоб ребра планарного графа не перетиналися
+    (метод Татта). Зовнішнім трикутником може бути не кожен: після його видалення решта вершин має
+    залишитися зв'язною (тоді це грань). Пробуємо всі такі трикутники й беремо той, де вершини
+    стоять найдалі одна від одної. Якщо підходящого трикутника немає, або вершини злилися в одну
+    точку, вершини ставляться по колу.
+    """
+    names = list(graph.keys())
+    best = None
+    best_distance = -1
+    tried = []
+    for a in names:
+        for b in graph[a]:
+            for c in graph[b]:
+                triangle = {a, b, c}
+                if c not in graph[a] or len(triangle) < 3 or triangle in tried:
+                    continue
+                tried.append(triangle)
+
+                # Чи залишається решта вершин зв'язною
+                rest = [v for v in names if v not in triangle]
+                if len(rest) > 0:
+                    seen = [rest[0]]
+                    stack = [rest[0]]
+                    while stack:
+                        v = stack.pop()
+                        for u in graph[v]:
+                            if u in rest and u not in seen:
+                                seen.append(u)
+                                stack.append(u)
+                    if len(seen) != len(rest):
+                        continue
+
+                positions = tutte_layout(graph, [a, b, c])
+                distance = min_distance(positions)
+                if distance > best_distance:
+                    best = positions
+                    best_distance = distance
+
+    if best is None or best_distance < 0.0001:
+        return circle_layout(graph)
+    return best
+
 def draw_graph(canvas, graph, width, height, removed_edges=(), positions=None):
-    """Малює неорієнтований граф на canvas.
+    """
+    Малює неорієнтований граф на canvas.
     removed_edges - ребра, яких немає в графі; вони малюються пунктиром.
-    positions - координати вершин (частки 0..1); якщо не задано, вершини по колу."""
+    positions - координати вершин (частки 0..1); якщо не задано, вершини по колу.
+    """
     if positions is None:
         positions = circle_layout(graph)
 
@@ -90,9 +168,8 @@ def rounded_rect(canvas, x1, y1, x2, y2, r, color):
                     fill=color, outline="")
 
 def show_graphs(original_graph, planar_graph):
-    """Вікно: зліва оригінальний граф, справа той самий малюнок, у якому
-    пунктиром позначені ребра, що треба забрати, щоб граф став планарним.
-    Знизу фіолетове поле з легендою."""
+    """Вікно: зліва оригінальний граф, справа максимальний планарний, знизу фіолетове поле з
+    легендою."""
     # Приводимо обидва списки до нормального вигляду
     original_graph = clean_graph(original_graph)
     planar_graph = clean_graph(planar_graph)
@@ -118,8 +195,8 @@ def show_graphs(original_graph, planar_graph):
 
     # Підписи над графами
     tk.Label(window, text="Оригінальний граф", font=("Arial", 14, "bold")).grid(row=0, column=0)
-    tk.Label(window, text="Ребра для вилучення - пунктиром",
-             font=("Arial", 14, "bold")).grid(row=0, column=2)
+    tk.Label(window, text="Максимальний планарний граф", font=("Arial", 14, "bold")).grid(row=0,
+                                                                                        column=2)
 
     # Два графи поруч
     left_canvas = tk.Canvas(window, width=graph_size, height=graph_size, bg="white")
@@ -134,9 +211,8 @@ def show_graphs(original_graph, planar_graph):
     right_canvas.grid(row=1, column=2)
 
     draw_graph(left_canvas, original_graph, graph_size, graph_size)
-    # Праворуч той самий малюнок, що й зліва (вершини на тих самих місцях),
-    # але ребра, які треба забрати, намальовані пунктиром
-    draw_graph(right_canvas, planar_graph, graph_size, graph_size, removed_edges)
+    draw_graph(right_canvas, planar_graph, graph_size, graph_size, removed_edges,
+            planar_layout(planar_graph))
 
     # Нижня частина: фіолетове тло з закругленими кутами для легенди
     legend_width = graph_size * 2 + 4
@@ -151,11 +227,11 @@ def show_graphs(original_graph, planar_graph):
 
     legend.create_line(25, 62, 85, 62, width=2, fill="black")
     legend.create_text(105, 62, anchor="w", fill="white",
-                    text="Суцільна лінія - ребро, яке залишається в максимальному планарному графі")
+                    text="Суцільна лінія - ребро, яке залишилось у графі")
 
     legend.create_line(25, 97, 85, 97, width=2, dash=(6, 4), fill="orange")
     legend.create_text(105, 97, anchor="w", fill="white",
-                    text="Пунктирна лінія - ребро, яке треба забрати з оригіналу, "
+                    text="Пунктирна лінія - ребро, вирізане з оригіналу, "
                         "щоб граф став планарним")
     window.mainloop()
 
@@ -251,5 +327,7 @@ if __name__ == "__main__":
         if answer.isdigit() and 1 <= int(answer) <= len(examples):
             chosen = examples[int(answer) - 1]
             show_graphs(chosen[1], chosen[2])
+        else:
+            print("Немає такого номера.")
         else:
             print("Немає такого номера.")
