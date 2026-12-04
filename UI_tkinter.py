@@ -329,5 +329,3 @@ if __name__ == "__main__":
             show_graphs(chosen[1], chosen[2])
         else:
             print("Немає такого номера.")
-        else:
-            print("Немає такого номера.")
