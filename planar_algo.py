@@ -1,8 +1,18 @@
 """Пошук максимального планарного підграфу точним перебором."""
 
+from collections.abc import Callable
 from itertools import combinations  # pylint: disable=unused-import
 import random
 from planar_test_algorithm import is_planar
+
+
+"""Planar test algorithm"""
+
+import sys
+sys.setrecursionlimit(100000)
+
+
+
 
 # ---------------------------------------------------------------------------
 # 1. Підготовка даних
@@ -15,18 +25,18 @@ def prepare_graph(graph):
 
 
     result = []
-    new_dict = {}
+    new_dick = {}
     for i, j in graph.items():
-        if i not in new_dict:
-            new_dict[i] = set()
+        if i not in new_dick:
+            new_dick[i] = set()
             for k in j:
-                if k not in new_dict[i]:
-                    new_dict[i].add(k)
+                if k not in new_dick[i]:
+                    new_dick[i].add(k)
         for l in j:
             sort = sorted([i, l])
             if tuple(sort) not in result:
                 result.append(tuple(sort))
-    return new_dict, result
+    return new_dick, result
 
 
 def min_edges_to_remove(vertices, edges):
@@ -55,11 +65,11 @@ def max_planar_subgraph(graph, max_edges = MAX_EDGES_DEFAULT):
     def greedy_planar_subgraph(adjacency, edges):
 
         max_result = None
-        max_len = -1
-        generator = random.Random(67)
+        max_len = 0
         for i in range(5):
             new_new_graph = {}
             order = list(edges)
+            generator = random.Random(67)
             generator.shuffle(order)
             for i in order:
                 for x, _ in adjacency.items():
@@ -76,12 +86,15 @@ def max_planar_subgraph(graph, max_edges = MAX_EDGES_DEFAULT):
             if len(new_edges) > max_len:
                 max_result = new_new_graph
                 max_len = len(new_edges)
-        result = {}
-        for s, d in max_result.items():
-            result[s] = sorted(d)
-        return result
+        return max_result
+
+
+
+
+
 
     if len(edges) > max_edges:
+        #raise ValueError(f"задофіга ребер чуваче, в тебе аж {len(edges)}, збав оборотів козаче, а то максимум тільки {max_edges}")
         return greedy_planar_subgraph(adjacency, edges)
     start_del = min_edges_to_remove(len(adjacency), len(edges))
     for i in range(start_del, len(edges)+1):
