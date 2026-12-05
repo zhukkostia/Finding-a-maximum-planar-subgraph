@@ -2,7 +2,7 @@
 import argparse
 from interface import *
 from planar_algo import *
-from UI_tkinter_circle import *
+from UI_tkinter import *
 from reading import *
 
 # Решта функцій визначені вище у спільному файлі.
