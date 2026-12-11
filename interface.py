@@ -51,6 +51,9 @@ def show_help():
     print("  Відносний шлях:   tests/graph.csv")
     print("  Повний шлях також можна ввести.")
     print("  Результати зберігаються в папці results.\n")
+    print("  Командний рядок:")
+    print("  main.py show graph.csv              візуалізація")
+    print("  main.py save graph.csv result.csv   збереження результату\n")
 
 
 def show_menu(path=None):

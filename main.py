@@ -7,20 +7,47 @@ from reading import *
 
 # Решта функцій визначені вище у спільному файлі.
 
+def run_cli(args):
+    """Виконує команди show та save без інтерактивного меню."""
+    try:
+        graph = read_undirected_graph(normalize_path(args.path))
+    except (ValueError, TypeError, OSError) as exc:
+        error(exc)
+        return
+
+    planar_graph = max_planar_subgraph(graph)
+    if planar_graph is None:
+        error("Не вдалося отримати планарний підграф.")
+        return
+    planar_graph = {v: sorted(n) for v, n in planar_graph.items()}
+
+    if args.command == "save":
+        try:
+            out = normalize_path(args.output, RESULTS_DIR)
+            write_undirected_graph(planar_graph, out)
+            show_message(f"  Результат збережено: {out}", MILK)
+        except (ValueError, TypeError, OSError) as exc:
+            error(exc)
+    else:
+        show_graphs(graph, planar_graph)
 
 def main():
     """Керує введенням, меню та викликом функцій проєкту."""
-    parser = argparse.ArgumentParser(add_help=False)
-    parser.add_argument("path", nargs="?")
-    parser.add_argument("-h", "--help", action="store_true")
-    args, extra = parser.parse_known_args()
+    parser = argparse.ArgumentParser(
+        prog="main.py",
+        description="PLANAR: пошук максимального планарного підграфа.",
+    )
+    sub = parser.add_subparsers(dest="command")
 
-    banner()
+    p_show = sub.add_parser("show", help="візуалізувати граф")
+    p_show.add_argument("path", help="CSV-файл із графом")
 
-    if args.help:
-        show_help()
-        show_menu()
-        return
+    p_save = sub.add_parser("save", help="зберегти планарний підграф")
+    p_save.add_argument("path", help="CSV-файл із графом")
+    p_save.add_argument("output", help="файл для результату")
+
+    args = parser.parse_args()
+
 
     try:
         create_folders()
@@ -28,16 +55,16 @@ def main():
         error(f"Не вдалося створити папки: {exc}")
         return
 
-    if extra:
-        error("Передайте лише один шлях до файлу.")
-        args.path = None
+    if args.command:
+        run_cli(args)
+        return
+
+    banner()
 
     path = None
     graph = None
     planar_graph = None
 
-    if args.path is not None:
-        path, graph = request_graph(args.path)
 
     while True:
         show_menu(path)
