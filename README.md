@@ -54,4 +54,5 @@ python3 main.py save -h                     # довідка по команді
 - `reading.py`
 - `planar_algo.py`
 - `planar_test_algorithm.py`
+- `tests` - тут зберігаються вхідні графи
 - `UI_tkinter.py`
