@@ -56,3 +56,7 @@ python3 main.py save -h                     # довідка по команді
 - `planar_test_algorithm.py`
 - `tests` - тут зберігаються вхідні графи
 - `UI_tkinter.py`
+
+## Джерела:
+- https://www.cs.ubc.ca/~will/536E/papers/LRPlanarityBrandes.pdf
+  
