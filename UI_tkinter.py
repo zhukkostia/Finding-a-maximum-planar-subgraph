@@ -493,7 +493,7 @@ def show_graphs(original_graph, planar_graph):
                     removed_edges.append([vertex, neighbor])
 
     tk.Label(window, text="Оригінальний граф", font=("Arial", 14, "bold")).grid(row=0, column=0)
-    tk.Label(window, text="Максимальний планарний граф", font=("Arial", 14, "bold")).grid(row=0,
+    tk.Label(window, text="Максимальний планарний підграф", font=("Arial", 14, "bold")).grid(row=0,
                                                                                         column=2)
 
     left_canvas = tk.Canvas(window, width=graph_size, height=graph_size, bg="white")
