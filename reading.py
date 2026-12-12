@@ -7,7 +7,7 @@ import csv
 import os
 
 
-def _read_edges(path):
+def _read_edges(path: str):
     """Перевіряє файл і повертає список ребер [(u, v), ...]."""
     if not isinstance(path, str):
         raise TypeError("Шлях до файлу має бути рядком.")
@@ -43,7 +43,7 @@ def _read_edges(path):
     return edges
 
 
-def read_undirected_graph(path):
+def read_undirected_graph(path: str):
     """Неорієнтований граф: {вершина: [сусіди]}. Петлі ігноруються."""
     graph = {}
     for u, v in _read_edges(path):
@@ -58,18 +58,6 @@ def read_undirected_graph(path):
                 graph[v].append(u)
     return graph
 
-
-def read_directed_graph(path):
-    """Орієнтований граф: {вершина: [вершини, куди веде ребро]}. Петлі ігноруються."""
-    graph = {}
-    for u, v in _read_edges(path):
-        if u not in graph:
-            graph[u] = []
-        if v not in graph:
-            graph[v] = []
-        if u != v and v not in graph[u]:
-            graph[u].append(v)
-    return graph
 
 def check_graph(graph):
     """Перевіряє, що graph має вигляд {str: [str, ...]}."""
@@ -109,25 +97,12 @@ def write_undirected_graph(graph, path):
     write_edges(path, edges)
 
 
-def write_directed_graph(graph, path):
-    """Записує орієнтований граф: усі ребра u -> v."""
-    check_graph(graph)
-    edges = []
-    for u in graph:
-        for v in graph[u]:
-            edges.append((u, v))
-    write_edges(path, edges)
-
-
 if __name__ == "__main__":
 
     try:
         graph_1=read_undirected_graph("test.csv")
         print(read_undirected_graph("test.csv"))
         # {'a': ['b', 'c'], 'b': ['a', 'c'], 'c': ['b', 'a', 'd'], 'd': ['c']}
-
-        print(read_directed_graph("test.csv"))
-        # {'a': ['b'], 'b': ['c'], 'c': ['a', 'd'], 'd': []}
         write_undirected_graph(graph_1, "graph.csv")
     except (ValueError, TypeError) as e:
         print("Помилка:", e)
