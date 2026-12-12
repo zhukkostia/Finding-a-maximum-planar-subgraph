@@ -56,11 +56,10 @@ def max_planar_subgraph(graph, max_edges = MAX_EDGES_DEFAULT):
 
         max_result = None
         max_len = -1
-        generator = random.Random(67)
         for i in range(5):
             new_new_graph = {}
             order = list(edges)
-            generator.shuffle(order)
+            random.shuffle(order)
             for i in order:
                 for x, _ in adjacency.items():
                     if x not in new_new_graph:
