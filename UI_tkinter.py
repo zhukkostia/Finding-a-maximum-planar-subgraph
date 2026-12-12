@@ -386,6 +386,43 @@ def planar_layout(graph):
             positions[name] = ((column + x) / columns, (row + y) / rows)
     return positions
 
+def curve_points(start, end, bend):
+    """
+    Точки плавної кривої (Безьє) від start до end.
+    bend - на скільки пікселів середина кривої відхиляється від прямої (0 - пряма лінія).
+    """
+    (x1, y1), (x2, y2) = start, end
+    length = math.dist(start, end) or 1
+    cx = (x1 + x2) / 2 - (y2 - y1) / length * 2 * bend
+    cy = (y1 + y2) / 2 + (x2 - x1) / length * 2 * bend
+    points = []
+    for i in range(61):
+        t = i / 60
+        x = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2
+        y = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2
+        points.append((x, y))
+    return points
+
+def removed_edge_points(vertex, neighbor, coords, radius, width, height):
+    """
+    Шлях для вирізаного ребра: пряма, а якщо вона проходить через чужу вершину
+    (або впритул до неї) - дуга з найменшим вигином, яка цю вершину обходить.
+    """
+    others = [point for name, point in coords.items() if name not in (vertex, neighbor)]
+    best = None
+    best_gap = -1
+    for step in range(0, 210, 10):
+        for bend in (step, -step):
+            points = curve_points(coords[vertex], coords[neighbor], bend)
+            if not all(0 <= x <= width and 0 <= y <= height for x, y in points):
+                continue
+            gap = min((math.dist(p, q) for p in points for q in others), default=math.inf)
+            if gap >= 3 * radius:
+                return points
+            if gap > best_gap:
+                best, best_gap = points, gap
+    return best
+
 def draw_graph(canvas, graph, width, height, removed_edges=(), positions=None):
     """
     Малює неорієнтований граф на canvas.
@@ -402,9 +439,8 @@ def draw_graph(canvas, graph, width, height, removed_edges=(), positions=None):
     radius = max(3, min(11, min_distance(coords) / 2 - 1))
 
     for vertex, neighbor in removed_edges:
-        x1, y1 = coords[vertex]
-        x2, y2 = coords[neighbor]
-        canvas.create_line(x1, y1, x2, y2, width=2, dash=(6, 4), fill="orange")
+        points = removed_edge_points(vertex, neighbor, coords, radius, width, height)
+        canvas.create_line(points, width=2, dash=(6, 4), fill="orange")
 
     drawn = []
     for vertex, neighbors in graph.items():
