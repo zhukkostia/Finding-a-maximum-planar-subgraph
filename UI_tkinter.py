@@ -1,26 +1,6 @@
 import math
 import tkinter as tk
 
-def clean_graph(graph):
-    """
-    Робить зі списку сусідів звичайний неорієнтований граф:
-    - ребро записується в обидва боки, навіть якщо в списку воно є лише в одного;
-    - петлі (вершина сама з собою) і повтори прибираються;
-    - вершина, яка є лише серед сусідів, теж стає вершиною графа.
-    """
-    clean = {}
-    for vertex in graph:
-        clean[vertex] = []
-    for vertex, neighbors in graph.items():
-        for neighbor in neighbors:
-            clean.setdefault(neighbor, [])
-            if neighbor != vertex:
-                if neighbor not in clean[vertex]:
-                    clean[vertex].append(neighbor)
-                if vertex not in clean[neighbor]:
-                    clean[neighbor].append(vertex)
-    return clean
-
 def min_distance(points):
     """Найменша відстань між двома точками. points - словник {вершина: (x, y)}."""
     names = list(points.keys())
@@ -473,9 +453,6 @@ def rounded_rect(canvas, x1, y1, x2, y2, r, color):
 def show_graphs(original_graph, planar_graph):
     """Вікно: зліва оригінальний граф, справа максимальний планарний, знизу фіолетове поле з
     легендою."""
-    original_graph = clean_graph(original_graph)
-    planar_graph = clean_graph(planar_graph)
-
     for vertex in original_graph:
         planar_graph.setdefault(vertex, [])
     for vertex in planar_graph:
