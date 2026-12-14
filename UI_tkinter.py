@@ -29,7 +29,7 @@ def tutte_layout(graph, fixed):
     for name in names:
         positions[name] = fixed.get(name, (0.5, 0.5))
 
-    for _ in range(5000):
+    for _ in range(50):
         moved = 0
         for name in names:
             if name not in fixed and len(graph[name]) > 0:
